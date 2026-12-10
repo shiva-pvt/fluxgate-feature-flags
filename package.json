@@ -1,0 +1,15 @@
+{
+  "name": "fluxgate-feature-flags",
+  "version": "1.0.0",
+  "description": "Deterministic SHA-256 percentage rollout engine with sticky user bucketing, targeting rules, and kill switches.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "author": "Gnanashiva K P (@shiva-pvt)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
