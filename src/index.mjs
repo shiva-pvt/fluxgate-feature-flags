@@ -13,7 +13,11 @@ function matchesCondition(context, cond) {
   const actual = context?.[cond.attribute];
   if (cond.op === "eq") return actual === cond.value;
   if (cond.op === "in") return Array.isArray(cond.value) && cond.value.includes(actual);
+  if (cond.op === "not_in") return Array.isArray(cond.value) && !cond.value.includes(actual);
   if (cond.op === "gte") return typeof actual === "number" && actual >= cond.value;
+  if (cond.op === "startsWith") {
+    return typeof actual === "string" && typeof cond.value === "string" && actual.startsWith(cond.value);
+  }
   return false;
 }
 
@@ -33,10 +37,17 @@ export class FeatureFlagEngine {
     defaultVariant = "control",
     rolloutVariant = "treatment",
   }) {
-    if (rolloutPct < 0 || rolloutPct > 100) {
-      throw new RangeError("rolloutPct must be between 0 and 100");
+    if (typeof key !== "string" || !key.trim()) {
+      throw new TypeError("flag key must be a non-empty string");
+    }
+    if (!Number.isFinite(rolloutPct) || rolloutPct < 0 || rolloutPct > 100) {
+      throw new RangeError("rolloutPct must be a finite number between 0 and 100");
     }
     this.flags.set(key, { key, enabled, rolloutPct, rules, defaultVariant, rolloutVariant });
+  }
+
+  getFlag(flagKey) {
+    return this.flags.get(flagKey) ?? null;
   }
 
   evaluate(flagKey, context = {}) {
@@ -51,7 +62,8 @@ export class FeatureFlagEngine {
       }
     }
 
-    const subjectKey = String(context.userId || context.tenantId || "anonymous");
+    const rawSubject = context.userId ?? context.tenantId;
+    const subjectKey = rawSubject !== undefined && rawSubject !== null ? String(rawSubject) : "anonymous";
     const bucket = computeBucket(flagKey, subjectKey);
     const active = bucket < Math.round(flag.rolloutPct * 100);
     return {
@@ -59,5 +71,13 @@ export class FeatureFlagEngine {
       variant: active ? flag.rolloutVariant : flag.defaultVariant,
       reason: active ? "PERCENTAGE_ROLLOUT" : "DEFAULT",
     };
+  }
+
+  evaluateAll(context = {}) {
+    const snapshot = {};
+    for (const flagKey of this.flags.keys()) {
+      snapshot[flagKey] = this.evaluate(flagKey, context);
+    }
+    return snapshot;
   }
 }

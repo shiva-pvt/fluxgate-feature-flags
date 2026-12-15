@@ -24,3 +24,35 @@ test("FeatureFlagEngine evaluates kill switches, targeting rules, and determinis
   engine.defineFlag({ key: "new-checkout-v2", enabled: false });
   assert.equal(engine.evaluate("new-checkout-v2", { userId: "u-99", tier: "enterprise" }).reason, "KILL_SWITCH");
 });
+
+test("FeatureFlagEngine supports not_in, startsWith, evaluateAll, and strict validation", () => {
+  const engine = new FeatureFlagEngine();
+  engine.defineFlag({
+    key: "beta-sidebar",
+    enabled: true,
+    rolloutPct: 0,
+    rules: [
+      {
+        conditions: [
+          { attribute: "region", op: "not_in", value: ["restricted"] },
+          { attribute: "email", op: "startsWith", value: "eng-" },
+        ],
+        variant: "internal-preview",
+      },
+    ],
+  });
+
+  engine.defineFlag({ key: "dark-mode", enabled: true, rolloutPct: 100 });
+
+  assert.equal(engine.getFlag("beta-sidebar")?.key, "beta-sidebar");
+  assert.equal(engine.getFlag("unknown"), null);
+
+  const all = engine.evaluateAll({ userId: 0, region: "us-east", email: "eng-alice@pulsegrid.dev" });
+  assert.equal(all["beta-sidebar"].enabled, true);
+  assert.equal(all["beta-sidebar"].variant, "internal-preview");
+  assert.equal(all["dark-mode"].enabled, true);
+
+  assert.equal(engine.evaluate("beta-sidebar", { region: "restricted", email: "eng-alice@pulsegrid.dev" }).enabled, false);
+  assert.throws(() => engine.defineFlag({ key: "", rolloutPct: 50 }), TypeError);
+  assert.throws(() => engine.defineFlag({ key: "nan-pct", rolloutPct: Number.NaN }), RangeError);
+});
