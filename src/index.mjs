@@ -50,6 +50,10 @@ export class FeatureFlagEngine {
     return this.flags.get(flagKey) ?? null;
   }
 
+  deleteFlag(flagKey) {
+    return this.flags.delete(flagKey);
+  }
+
   evaluate(flagKey, context = {}) {
     const flag = this.flags.get(flagKey);
     if (!flag || !flag.enabled) {

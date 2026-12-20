@@ -53,6 +53,9 @@ test("FeatureFlagEngine supports not_in, startsWith, evaluateAll, and strict val
   assert.equal(all["dark-mode"].enabled, true);
 
   assert.equal(engine.evaluate("beta-sidebar", { region: "restricted", email: "eng-alice@pulsegrid.dev" }).enabled, false);
+  assert.equal(engine.deleteFlag("beta-sidebar"), true);
+  assert.equal(engine.deleteFlag("beta-sidebar"), false);
+  assert.equal(engine.getFlag("beta-sidebar"), null);
   assert.throws(() => engine.defineFlag({ key: "", rolloutPct: 50 }), TypeError);
   assert.throws(() => engine.defineFlag({ key: "nan-pct", rolloutPct: Number.NaN }), RangeError);
 });
