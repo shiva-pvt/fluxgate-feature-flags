@@ -46,6 +46,7 @@ test("FeatureFlagEngine supports not_in, startsWith, evaluateAll, and strict val
 
   assert.equal(engine.getFlag("beta-sidebar")?.key, "beta-sidebar");
   assert.equal(engine.getFlag("unknown"), null);
+  assert.equal(engine.listFlags().length, 2);
 
   const all = engine.evaluateAll({ userId: 0, region: "us-east", email: "eng-alice@pulsegrid.dev" });
   assert.equal(all["beta-sidebar"].enabled, true);
